@@ -1,0 +1,31 @@
+name: Build Mac
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      V: 4.3-stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -o BotStrike.zip -d game
+      - name: Get Godot
+        run: |
+          U=https://github.com/godotengine/godot/releases/download/$V
+          curl -fL -o godot.zip $U/Godot_v${V}_macos.universal.zip
+          curl -fL -o t.tpz $U/Godot_v${V}_export_templates.tpz
+          unzip -q godot.zip
+          T="$HOME/Library/Application Support/Godot/export_templates/4.3.stable"
+          mkdir -p "$T"
+          unzip -qj t.tpz -d "$T"
+      - name: Export
+        run: |
+          mkdir -p game/build
+          G=./Godot.app/Contents/MacOS/Godot
+          $G --headless --path game --import || true
+          $G --headless --path game --export-release macOS build/BotStrike.zip
+          test -s game/build/BotStrike.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BotStrike-mac
+          path: game/build/BotStrike.zip
